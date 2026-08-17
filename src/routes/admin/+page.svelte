@@ -148,7 +148,8 @@
 			</div>
 		</div>
 	{:else}
-		<div class="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+		<div class="w-full px-4 py-10 sm:px-6 lg:px-8">
+		<!-- <div class="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8"> -->
 			<div in:fly={{ y: -15, duration: 400 }} class="mb-8 flex items-center justify-between">
 				<div>
 					<h1 class="font-display text-3xl font-800 text-slate-900 dark:text-white">{t('admin_title')}</h1>
