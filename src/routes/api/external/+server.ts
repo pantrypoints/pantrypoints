@@ -25,6 +25,7 @@ export const POST: RequestHandler = async ({ request, platform, url }) => {
 		'jholash.pantrypoints.com',
 		'www.yogahoasen.com',
 		'yogahoasen.com',
+		'econ.pantrypoints.com'
 	];
 
 	// Check if origin is allowed
