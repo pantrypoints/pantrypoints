@@ -70,6 +70,32 @@ export const apps: App[] = [
 		screenshots: []
 	},
 	{
+		slug: 'supereconomics',
+		name: 'Supereconomics Research',
+		shortName: 'Supereconomics',
+		nameZh: 'Supereconomics',
+		description: 'Supereconomics is the science behind Pantrypoints',
+		descriptionZh: 'Supereconomics is the science behind Pantrypoints',
+		longDescription:
+			'Supereconomics is deeply integrated with Pantrypoints, with the former being the science and the latter being the implementation. The data from Pantrypoints is used to fine tune Supereconomics while the principles of Supereconomics guides Pantrypoints development.',
+		longDescriptionZh:
+			'Supereconomics is deeply integrated with Pantrypoints, with the former being the science and the latter being the implementation. The data from Pantrypoints is used to fine tune Supereconomics while the principles of Supereconomics guides Pantrypoints development.',
+		longDescriptionEs: 'Supereconomics is deeply integrated with Pantrypoints, with the former being the science and the latter being the implementation. The data from Pantrypoints is used to fine tune Supereconomics while the principles of Supereconomics guides Pantrypoints development.',
+		longDescriptionFr: 'Supereconomics is deeply integrated with Pantrypoints, with the former being the science and the latter being the implementation. The data from Pantrypoints is used to fine tune Supereconomics while the principles of Supereconomics guides Pantrypoints development.',
+		longDescriptionVi: 'Supereconomics is deeply integrated with Pantrypoints, with the former being the science and the latter being the implementation. The data from Pantrypoints is used to fine tune Supereconomics while the principles of Supereconomics guides Pantrypoints development.',
+		longDescriptionZh: 'Supereconomics is deeply integrated with Pantrypoints, with the former being the science and the latter being the implementation. The data from Pantrypoints is used to fine tune Supereconomics while the principles of Supereconomics guides Pantrypoints development.',
+		icon: '/icons/superecon.png',
+		color: '#00BD6C',
+		youtube: 'HOtK8qR7LYI',
+		tags: ['Consultation', 'Research'],
+		features: [
+			'4 Laws of Value'
+		],
+		featuresZh: ['4 Laws of Value'],
+		status: 'live',
+		screenshots: []
+	},	
+	{
 		slug: 'manilakbay',
 		name: 'Manilakbay',
 		shortName: 'Manilakbay',
@@ -97,7 +123,7 @@ export const apps: App[] = [
 			'Routes',
 			'Sidewalks Passability',
 		],
-		status: 'coming-soon',
+		status: 'beta',
 		screenshots: []
 	},	
 	{

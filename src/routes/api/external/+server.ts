@@ -10,6 +10,7 @@ export const POST: RequestHandler = async ({ request, platform, url }) => {
 	const origin = request.headers.get('origin');
 	const allowedOrigins = [
 		'lp.pantrypoints.com',
+		'test.pantrypoints.com',
 		'makati.pantrypoints.com',
 		'manila.pantrypoints.com',
 		'saigon.pantrypoints.com',
@@ -25,6 +26,7 @@ export const POST: RequestHandler = async ({ request, platform, url }) => {
 		'jholash.pantrypoints.com',
 		'www.yogahoasen.com',
 		'yogahoasen.com',
+		'tamaris.pantrypoints.com',
 		'econ.pantrypoints.com'
 	];
 
