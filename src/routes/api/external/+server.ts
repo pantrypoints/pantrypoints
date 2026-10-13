@@ -27,6 +27,7 @@ export const POST: RequestHandler = async ({ request, platform, url }) => {
 		'www.yogahoasen.com',
 		'yogahoasen.com',
 		'tamaris.pantrypoints.com',
+		'unlad.pantrypoints.com',
 		'econ.pantrypoints.com'
 	];
 
@@ -64,7 +65,7 @@ export const POST: RequestHandler = async ({ request, platform, url }) => {
 			city: data.get('city')?.toString() || null,			
 			gender: data.get('gender')?.toString() || null,
 			age: data.get('age')?.toString().trim() || null,			
-			msg: data.get('msg')?.toString().trim() || null,
+			msg: data.get('message')?.toString().trim() || null,
 			subj: data.get('subj')?.toString().trim() || null,
 			source: data.get('source')?.toString().trim() || 'external',
 			lang: data.get('lang')?.toString() || 'en',
