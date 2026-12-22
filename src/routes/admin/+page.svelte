@@ -15,16 +15,58 @@
 	let searchQuery = $state('');
 	let selectedIds = $state<number[]>([]);
 
-	let filteredUsers = $derived(
-		data.users?.filter((u) => 
-			!searchQuery || 
-			u.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
+	let emailSort = $state<'none' | 'asc' | 'desc'>('none');
+	let dateSort = $state<'none' | 'latest' | 'oldest'>('none');
+
+	function emailDomain(email: string | null | undefined): string {
+		if (!email) return '';
+		const at = email.lastIndexOf('@');
+		return at === -1 ? email.toLowerCase() : email.slice(at + 1).toLowerCase();
+	}
+
+	let filteredUsers = $derived.by(() => {
+		const base = (data.users ?? []).filter((u) =>
+			!searchQuery ||
+			u.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
 			u.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
 			(u.country ?? '').toLowerCase().includes(searchQuery.toLowerCase()) ||
 			(u.city ?? '').toLowerCase().includes(searchQuery.toLowerCase()) ||
 			(u.subj ?? '').toLowerCase().includes(searchQuery.toLowerCase())
-		) ?? []
-	);
+		);
+
+		const sorted = [...base];
+
+		if (emailSort !== 'none') {
+			sorted.sort((a, b) => {
+				const da = emailDomain(a.email);
+				const db = emailDomain(b.email);
+				return emailSort === 'asc' ? da.localeCompare(db) : db.localeCompare(da);
+			});
+		} else if (dateSort !== 'none') {
+			sorted.sort((a, b) => {
+				const ta = new Date(a.createdAt).getTime();
+				const tb = new Date(b.createdAt).getTime();
+				return dateSort === 'latest' ? tb - ta : ta - tb;
+			});
+		}
+
+		return sorted;
+	});
+
+	function toggleEmailSort() {
+		emailSort = emailSort === 'none' ? 'asc' : emailSort === 'asc' ? 'desc' : 'none';
+		if (emailSort !== 'none') dateSort = 'none';
+	}
+
+	function toggleDateSort() {
+		dateSort = dateSort === 'none' ? 'latest' : dateSort === 'latest' ? 'oldest' : 'none';
+		if (dateSort !== 'none') emailSort = 'none';
+	}
+
+	function sortIcon(active: boolean, dir: 'asc' | 'desc' | 'latest' | 'oldest' | 'none'): string {
+		if (!active) return '↕';
+		return dir === 'asc' || dir === 'oldest' ? '↑' : '↓';
+	}
 
 	function toggleSelect(id: number) {
 		if (selectedIds.includes(id)) {
@@ -68,6 +110,19 @@
 			return 'linear-gradient(135deg, #DB7093, #C71585)';
 		}
 		return 'linear-gradient(135deg, #94a3b8, #64748b)';
+	}
+
+	function truncateMsg(msg: string | null | undefined): string {
+		if (!msg) return '—';
+		const text = String(msg);
+		if (text.length <= 100) return text;
+		const first = text.slice(0, 50);
+		const last = text.slice(-50);
+		return `${first} … ${last}`;
+	}
+
+	function scrollToTop() {
+		window.scrollTo({ top: 0, behavior: 'smooth' });
 	}
 
 	function downloadAsCSV() {
@@ -125,7 +180,7 @@
 					<div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl" style="background: linear-gradient(135deg, #3c95d3, #2a7ab8)">
 						<Shield size={24} class="text-white" />
 					</div>
-					<h1 class="font-display text-2xl font-700 text-slate-900 dark:text-white">{t('admin_login_title')}</h1>
+					<h1 class="font-display text-2xl font-bold text-slate-900 dark:text-white">{t('admin_login_title')}</h1>
 				</div>
 
 				<form method="POST" action="?/login" use:enhance={() => { loginSubmitting = true; return async ({ update }) => { loginSubmitting = false; await update(); }; }}>
@@ -149,58 +204,48 @@
 		</div>
 	{:else}
 		<div class="w-full px-4 py-10 sm:px-6 lg:px-8">
-		<!-- <div class="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8"> -->
-			<div in:fly={{ y: -15, duration: 400 }} class="mb-8 flex items-center justify-between">
-				<div>
-					<h1 class="font-display text-3xl font-800 text-slate-900 dark:text-white">{t('admin_title')}</h1>
-					<p class="mt-1 text-sm text-slate-500">Pantrypoints Admin Hub</p>
-				</div>
-				<div class="flex items-center gap-3">
-					<button 
-						onclick={downloadAsCSV}
-						disabled={filteredUsers.length === 0}
-						class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 transition-all hover:bg-brand-blue hover:text-white hover:border-brand-blue disabled:opacity-50 disabled:cursor-not-allowed dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
-					>
-						<Download size={15} />
-						{selectedIds.length > 0 ? `Download Selected (${selectedIds.length})` : 'Download All CSV'}
-					</button>
-					
-					<form method="POST" action="?/logout">
-						<button type="submit" class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 transition-colors hover:text-red-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
-							<LogOut size={15} /> {t('admin_logout')}
-						</button>
-					</form>
-				</div>
-			</div>
-
-			<div in:fly={{ y: 20, duration: 400, delay: 200 }} class="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800">
-				<div class="flex flex-col gap-4 border-b border-slate-100 px-6 py-4 dark:border-slate-700 sm:flex-row sm:items-center sm:justify-between">
+			<!-- Sticky combined bar: Admin Dashboard + Registered Users -->
+			<div class="sticky top-0 z-40 -mx-4 mb-6 border-b border-slate-100 bg-slate-50/95 px-4 py-3 backdrop-blur dark:border-slate-700 dark:bg-slate-900/95 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+				<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+					<!-- Left: Admin Dashboard title -->
 					<div class="flex items-center gap-4">
-						<h2 class="font-display font-700 text-slate-900 dark:text-white">{t('admin_users_title')}</h2>
-						
+						<div>
+							<h1 class="font-display text-2xl font-extrabold text-slate-900 dark:text-white">{t('admin_title')}</h1>
+							<p class="text-xs text-slate-500">Pantrypoints Admin Hub</p>
+						</div>
+						<span class="hidden h-8 w-px bg-slate-200 dark:bg-slate-700 sm:block"></span>
+						<h2 class="font-display font-bold text-slate-900 dark:text-white">{t('admin_users_title')}</h2>
 						{#if selectedIds.length > 0}
-							<form method="POST" action="?/delete" use:enhance={() => {
-								return async ({ update }) => { selectedIds = []; await update(); };
-							}}>
+							<form method="POST" action="?/delete" use:enhance={() => { return async ({ update }) => { selectedIds = []; await update(); }; }}>
 								{#each selectedIds as id}<input type="hidden" name="ids" value={id} />{/each}
-								<button 
-									type="submit" 
-									in:fly={{ x: -10, duration: 200 }}
-									class="flex items-center gap-2 rounded-lg bg-red-50 px-3 py-1.5 text-xs font-bold text-red-600 transition-colors hover:bg-red-600 hover:text-white dark:bg-red-900/20"
-								>
-									<Trash2 size={14} />
-									Delete {selectedIds.length}
+								<button type="submit" class="flex items-center gap-1.5 rounded-lg bg-red-50 px-3 py-1.5 text-xs font-bold text-red-600 transition-colors hover:bg-red-600 hover:text-white dark:bg-red-900/20">
+									<Trash2 size={14} /> Delete {selectedIds.length}
 								</button>
 							</form>
 						{/if}
 					</div>
 
-					<div class="relative max-w-xs">
-						<Search size={14} class="absolute top-1/2 left-3 -translate-y-1/2 text-slate-400" />
-						<input type="search" bind:value={searchQuery} placeholder={t('admin_search_placeholder')} class="w-full rounded-lg border border-slate-200 py-1.5 pl-8 pr-3 text-sm focus:border-brand-blue focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
+					<!-- Right: search + download + logout -->
+					<div class="flex flex-wrap items-center gap-2">
+						<div class="relative w-full max-w-xs sm:w-64">
+							<Search size={14} class="absolute top-1/2 left-3 -translate-y-1/2 text-slate-400" />
+							<input type="search" bind:value={searchQuery} placeholder={t('admin_search_placeholder')} class="w-full rounded-lg border border-slate-200 py-1.5 pl-8 pr-3 text-sm focus:border-brand-blue focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
+						</div>
+						<button onclick={downloadAsCSV} disabled={filteredUsers.length === 0} class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-600 transition-all hover:bg-brand-blue hover:text-white hover:border-brand-blue disabled:opacity-50 disabled:cursor-not-allowed dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+							<Download size={15} />
+							{selectedIds.length > 0 ? `Selected (${selectedIds.length})` : 'CSV'}
+						</button>
+						<form method="POST" action="?/logout">
+							<button type="submit" class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:text-red-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+								<LogOut size={15} /> {t('admin_logout')}
+							</button>
+						</form>
 					</div>
 				</div>
+			</div>
 
+			<!-- Users card -->
+			<div in:fly={{ y: 20, duration: 400, delay: 200 }} class="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800">
 				{#if filteredUsers.length === 0}
 					<div class="py-16 text-center text-slate-400">
 						<Users size={36} class="mx-auto mb-3 opacity-40" />
@@ -221,16 +266,40 @@
 										</button>
 									</th>
 									<th class="px-6 py-3 text-left">{t('admin_col_name')}</th>
-									<th class="px-6 py-3 text-left">{t('admin_col_email')}</th>
+									<th class="px-6 py-3 text-left">
+										<button
+											type="button"
+											onclick={toggleEmailSort}
+											class="inline-flex items-center gap-1 uppercase tracking-wide transition-colors hover:text-brand-blue"
+											title="Sort by email domain (e.g. gmail.com, hotmail.com)"
+										>
+											{t('admin_col_email')}
+											<span class="text-[10px] font-bold {emailSort !== 'none' ? 'text-brand-blue' : 'text-slate-400'}">
+												{sortIcon(emailSort !== 'none', emailSort === 'none' ? 'none' : emailSort)}
+											</span>
+										</button>
+									</th>
+									<th class="px-6 py-3 text-left">Message</th>
+									<th class="px-6 py-3 text-left">Source</th>
 									<th class="px-6 py-3 text-left">{t('phone')}</th>
 									<th class="px-6 py-3 text-left">{t('country')}</th>
 									<th class="px-6 py-3 text-left">{t('city')}</th>
 									<th class="px-6 py-3 text-left">{t('age')}</th>
-									<th class="px-6 py-3 text-left">Source</th>
 									<th class="px-6 py-3 text-left">Subject</th>
-									<th class="px-6 py-3 text-left">Message</th>
 									<th class="px-6 py-3 text-left">Lang</th>
-									<th class="px-6 py-3 text-left">Date</th>
+									<th class="px-6 py-3 text-left">
+										<button
+											type="button"
+											onclick={toggleDateSort}
+											class="inline-flex items-center gap-1 uppercase tracking-wide transition-colors hover:text-brand-blue"
+											title="Sort by registration date"
+										>
+											Date
+											<span class="text-[10px] font-bold {dateSort !== 'none' ? 'text-brand-blue' : 'text-slate-400'}">
+												{sortIcon(dateSort !== 'none', dateSort === 'none' ? 'none' : dateSort)}
+											</span>
+										</button>
+									</th>
 								</tr>
 							</thead>
 							<tbody class="divide-y divide-slate-50 dark:divide-slate-700">
@@ -254,13 +323,17 @@
 											</div>
 										</td>
 										<td class="px-6 py-3.5 text-slate-600 dark:text-slate-400">{user.email}</td>
+										<td class="px-6 py-3.5 text-slate-500">
+											<span class="block max-w-xs whitespace-pre-wrap break-words" title={user.msg ?? ''}>
+												{truncateMsg(user.msg)}
+											</span>
+										</td>
+										<td class="px-6 py-3.5 text-slate-500">{user.source ?? '—'}</td>
 										<td class="px-6 py-3.5 text-slate-500">{user.phone ?? '—'}</td>
 										<td class="px-6 py-3.5 text-slate-500">{user.country ?? '—'}</td>
 										<td class="px-6 py-3.5 text-slate-500">{user.city ?? '—'}</td>
 										<td class="px-6 py-3.5 text-slate-500">{user.age ?? '—'}</td>
-										<td class="px-6 py-3.5 text-slate-500">{user.source ?? '—'}</td>
 										<td class="px-6 py-3.5 text-slate-500">{user.subj ?? '—'}</td>
-										<td class="px-6 py-3.5 text-slate-500">{user.msg ?? '—'}</td>
 										<td class="px-6 py-3.5 text-slate-500">{user.lang ?? '—'}</td>
 										<td class="px-6 py-3.5 text-slate-400">
 											<span class="flex items-center gap-1.5"><Calendar size={12} /> {formatDate(user.createdAt)}</span>
@@ -277,4 +350,16 @@
 			</div>
 		</div>
 	{/if}
+
+	<!-- Scroll to top button (lower left) -->
+	<button
+		type="button"
+		onclick={scrollToTop}
+		aria-label="Scroll to top"
+		class="fixed bottom-6 left-6 z-50 flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-lg transition-all hover:bg-brand-blue hover:text-white hover:border-brand-blue dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+	>
+		<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+			<path d="m18 15-6-6-6 6"/>
+		</svg>
+	</button>
 </div>
